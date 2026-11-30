@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MTT 96孔盤種盤與序列稀釋計算機</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #FAF8F5;
+      --card: #FFFFFF;
+      --border: #E6DFD5;
+      --text: #2D2A26;
+      --muted: #6E665E;
+      --accent: #C2593F;
+      --accent-dark: #A1442D;
+      --accent-soft: #F9ECE8;
+      --safe-bg: #EAF6EF;
+      --safe-text: #1F6A42;
+      --safe-border: #B7DFC8;
+      --warn-bg: #FEF6E6;
+      --warn-text: #9A550A;
+      --warn-border: #F5D596;
+      --danger-bg: #FDEDED;
+      --danger-text: #B42318;
+      --danger-border: #F5B5B2;
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Noto Sans TC", -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      font-size: 18px;
+      line-height: 1.55;
+      padding-bottom: 48px;
+    }
+
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 18px 16px 14px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .header-inner {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      color: var(--text);
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .tab-btn {
+      font-family: inherit;
+      font-size: 1.05rem;
+      font-weight: 700;
+      padding: 12px 10px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    main {
+      max-width: 720px;
+      margin: 20px auto 0;
+      padding: 0 16px;
+    }
+
+    .panel {
+      display: none;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 2px 8px rgba(45, 42, 38, 0.04);
+    }
+
+    .card-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.85rem;
+      font-weight: 500;
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .fixed-note {
+      background: var(--bg);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.95rem;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 560px) {
+      .form-grid.two-col {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .field label {
+      display: block;
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .hint {
+      display: block;
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    input[type="number"],
+    select {
+      width: 100%;
+      font-family: inherit;
+      font-size: 1.2rem;
+      font-weight: 500;
+      padding: 12px 14px;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      background: #FFFFFF;
+      color: var(--text);
+      outline: none;
+    }
+
+    input[type="number"]:focus,
+    select:focus {
+      border-color: var(--accent);
+    }
+
+    .unit-tag {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 14px;
+      background: var(--bg);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .select-compact {
+      width: auto;
+      min-width: 118px;
+      flex-shrink: 0;
+    }
+
+    .quick-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .chip {
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .chip:active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    /* Result Blocks */
+    .result-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    @media (min-width: 560px) {
+      .result-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .result-box {
+      background: var(--bg);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .result-box.primary {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .result-label {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .result-box.primary .result-label {
+      color: var(--accent-dark);
+    }
+
+    .result-main {
+      font-size: 1.9rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    .result-sub {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--accent-dark);
+      margin-top: 4px;
+    }
+
+    .meta-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 0.98rem;
+    }
+
+    .meta-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .meta-item span:first-child {
+      color: var(--muted);
+    }
+
+    .meta-item span:last-child {
+      font-weight: 700;
+      text-align: right;
+    }
+
+    /* Alerts */
+    .alert {
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-top: 14px;
+      font-size: 1rem;
+      font-weight: 500;
+      border: 2px solid transparent;
+    }
+
+    .alert strong {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 1.05rem;
+    }
+
+    .alert.safe {
+      background: var(--safe-bg);
+      color: var(--safe-text);
+      border-color: var(--safe-border);
+    }
+
+    .alert.warn {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border-color: var(--warn-border);
+    }
+
+    .alert.danger {
+      background: var(--danger-bg);
+      color: var(--danger-text);
+      border-color: var(--danger-border);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Serial Dilution Table */
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.96rem;
+      min-width: 520px;
+    }
+
+    th, td {
+      padding: 12px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: var(--bg);
+      font-weight: 700;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .tube-tag {
+      display: inline-block;
+      font-weight: 700;
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      padding: 2px 9px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+
+    .step-highlight {
+      font-weight: 700;
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <h1>MTT 96孔盤實驗計算機</h1>
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="seeding">1. 細胞種盤計算</button>
+        <button class="tab-btn" data-tab="dosing">2. 序列稀釋配藥</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ==================== TAB 1: 細胞種盤 ==================== -->
+    <section id="tab-seeding" class="panel active">
+      <div class="card">
+        <div class="card-title">
+          <span>計數與種盤條件</span>
+          <span class="badge">固定 1:1 Trypan Blue｜×10⁴</span>
+        </div>
+
+        <div class="fixed-note">
+          公式：細胞濃度 = (4大格總活細胞數 ÷ 4) × 2 × 10⁴ cells/mL
+        </div>
+
+        <div class="form-grid two-col">
+          <div class="field">
+            <label for="cellCount">4 大格總活細胞數</label>
+            <div class="input-row">
+              <input id="cellCount" type="number" inputmode="decimal" min="0" step="1" value="145" />
+              <span class="unit-tag">顆</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="cellsPerWell">每孔目標細胞數</label>
+            <div class="input-row">
+              <input id="cellsPerWell" type="number" inputmode="decimal" min="0" step="100" value="2500" />
+              <span class="unit-tag">顆/孔</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="volPerWell">每孔種盤體積</label>
+            <div class="input-row">
+              <input id="volPerWell" type="number" inputmode="decimal" min="1" step="10" value="100" />
+              <span class="unit-tag">μL</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="plateCount">欲種盤數（96 孔/盤）</label>
+            <div class="input-row">
+              <input id="plateCount" type="number" inputmode="decimal" min="0.1" step="0.5" value="1" />
+              <span class="unit-tag">盤</span>
+            </div>
+            <div class="quick-row">
+              <button type="button" class="chip" onclick="setVal('plateCount', 0.5)">0.5 盤</button>
+              <button type="button" class="chip" onclick="setVal('plateCount', 1)">1 盤</button>
+              <button type="button" class="chip" onclick="setVal('plateCount', 2)">2 盤</button>
+              <button type="button" class="chip" onclick="setVal('plateCount', 3)">3 盤</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field" style="margin-top: 16px;">
+          <label for="seedDeadVal">預留損耗（Dead Volume）</label>
+          <div class="input-row">
+            <input id="seedDeadVal" type="number" inputmode="decimal" min="0" step="1" value="4" />
+            <select id="seedDeadMode" class="select-compact">
+              <option value="wells" selected>額外孔數</option>
+              <option value="percent">額外 %</option>
+            </select>
+          </div>
+          <span class="hint">1 盤 (96 孔) + 4 額外孔 = 100 孔 (10 mL)，與實驗筆記一致。</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>種盤配製結果</span>
+        </div>
+
+        <div id="seedAlert" class="alert danger hidden"></div>
+
+        <div class="result-grid">
+          <div class="result-box primary">
+            <div class="result-label">① 需取原細胞液</div>
+            <div class="result-main" id="resCellMl">-</div>
+            <div class="result-sub" id="resCellUl">-</div>
+          </div>
+
+          <div class="result-box">
+            <div class="result-label">② 需補 Medium</div>
+            <div class="result-main" id="resMedMl">-</div>
+            <div class="result-sub" id="resMedUl">-</div>
+          </div>
+        </div>
+
+        <div class="meta-list">
+          <div class="meta-item">
+            <span>原細胞液濃度</span>
+            <span id="resStockConc">-</span>
+          </div>
+          <div class="meta-item">
+            <span>實際計算總孔數（含預留）</span>
+            <span id="resTotalWells">-</span>
+          </div>
+          <div class="meta-item">
+            <span>目標配製總體積</span>
+            <span id="resTotalVol">-</span>
+          </div>
+          <div class="meta-item">
+            <span>所需總活細胞數</span>
+            <span id="resTotalCells">-</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: 序列稀釋配藥 ==================== -->
+    <section id="tab-dosing" class="panel">
+      <div class="card">
+        <div class="card-title">
+          <span>藥物與序列稀釋條件</span>
+          <span class="badge">固定 3× 濃縮｜3 重複</span>
+        </div>
+
+        <div class="fixed-note">
+          固定流程：孔內原細胞液 100 μL + 加入藥液 50 μL = 總 150 μL（藥液自動換算為 <strong>3 倍目標濃度</strong>，每組固定 3 重複 = 150 μL 基礎用量）。
+        </div>
+
+        <div class="form-grid two-col">
+          <div class="field">
+            <label for="stockConc">藥物母液濃度（Stock）</label>
+            <div class="input-row">
+              <input id="stockConc" type="number" inputmode="decimal" min="0" step="any" value="10" />
+              <select id="stockUnit" class="select-compact">
+                <option value="1000000" selected>mg/mL</option>
+                <option value="1000">μg/mL</option>
+                <option value="1">ng/mL</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="highFinalConc">最高目標「終濃度」（孔內 1×）</label>
+            <div class="input-row">
+              <input id="highFinalConc" type="number" inputmode="decimal" min="0" step="any" value="10" />
+              <select id="highFinalUnit" class="select-compact">
+                <option value="1000000">mg/mL</option>
+                <option value="1000" selected>μg/mL</option>
+                <option value="1">ng/mL</option>
+              </select>
+            </div>
+            <span class="hint">系統會自動 ×3 計算最高管配製濃度</span>
+          </div>
+
+          <div class="field">
+            <label for="dilutionFactor">序列稀釋倍率</label>
+            <div class="input-row">
+              <input id="dilutionFactor" type="number" inputmode="decimal" min="1.1" step="0.5" value="2" />
+              <span class="unit-tag">倍</span>
+            </div>
+            <div class="quick-row">
+              <button type="button" class="chip" onclick="setVal('dilutionFactor', 2)">2 倍</button>
+              <button type="button" class="chip" onclick="setVal('dilutionFactor', 3)">3 倍</button>
+              <button type="button" class="chip" onclick="setVal('dilutionFactor', 5)">5 倍</button>
+              <button type="button" class="chip" onclick="setVal('dilutionFactor', 10)">10 倍</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="numSteps">濃度組數（含最高濃度）</label>
+            <div class="input-row">
+              <input id="numSteps" type="number" inputmode="numeric" min="1" max="12" step="1" value="6" />
+              <span class="unit-tag">組</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="field" style="margin-top: 16px;">
+          <label for="doseDeadUl">每管額外預留損耗體積</label>
+          <div class="input-row">
+            <input id="doseDeadUl" type="number" inputmode="decimal" min="0" step="10" value="50" />
+            <span class="unit-tag">μL</span>
+          </div>
+          <span class="hint">3 重複需 150 μL；預設多留 50 μL（+1 孔），每管稀釋後至少保留 200 μL。</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>配製步驟與溶劑（DMSO）檢查</span>
+        </div>
+
+        <div id="doseErrorAlert" class="alert danger hidden"></div>
+        <div id="dmsoAlert" class="alert safe"></div>
+        <div id="pipetteTip" class="alert warn hidden"></div>
+
+        <div class="result-grid" id="tube1Summary">
+          <div class="result-box primary">
+            <div class="result-label">第 1 管（最高濃度 3×）取母液</div>
+            <div class="result-main" id="resTube1StockUl">-</div>
+            <div class="result-sub" id="resTube1StockMl">-</div>
+          </div>
+
+          <div class="result-box">
+            <div class="result-label">第 1 管加 Medium</div>
+            <div class="result-main" id="resTube1MedUl">-</div>
+            <div class="result-sub" id="resTube1MedMl">-</div>
+          </div>
+        </div>
+
+        <div class="meta-list" id="doseMeta">
+          <div class="meta-item">
+            <span>第 2 管起，每管預先加入 Medium</span>
+            <span id="resPreMed">-</span>
+          </div>
+          <div class="meta-item">
+            <span>序列稀釋每次移液體積（上管 → 下管）</span>
+            <span id="resTransferVol">-</span>
+          </div>
+          <div class="meta-item">
+            <span>本次配藥總共需要 Medium（不含對照組）</span>
+            <span id="resTotalDoseMed">-</span>
+          </div>
+          <div class="meta-item">
+            <span>溶劑對照組（Vehicle Control，同最高 DMSO%）</span>
+            <span id="resVehicleCtrl">-</span>
+          </div>
+        </div>
+
+        <div class="table-wrap" id="dilutionTableWrap">
+          <table>
+            <thead>
+              <tr>
+                <th>管號</th>
+                <th>孔內終濃度 (1×)</th>
+                <th>配製濃度 (3×)</th>
+                <th>操作方式</th>
+                <th>孔內 DMSO%</th>
+              </tr>
+            </thead>
+            <tbody id="dilutionTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Tab switching
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach((p) => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    function setVal(id, val) {
+      const el = document.getElementById(id);
+      el.value = val;
+      el.dispatchEvent(new Event('input'));
+    }
+
+    function fmtNum(val, digits = 2) {
+      if (!isFinite(val)) return '-';
+      return Number(val.toFixed(digits)).toLocaleString('en-US', {
+        maximumFractionDigits: digits
+      });
+    }
+
+    function fmtSci(val) {
+      if (!isFinite(val) || val <= 0) return '0';
+      const exp = Math.floor(Math.log10(val));
+      const mantissa = val / Math.pow(10, exp);
+      return `${mantissa.toFixed(2)} × 10^${exp}`;
+    }
+
+    function fmtConcFromNg(ngPerMl) {
+      if (ngPerMl >= 1000000) return `${fmtNum(ngPerMl / 1000000, 3)} mg/mL`;
+      if (ngPerMl >= 1000) return `${fmtNum(ngPerMl / 1000, 3)} μg/mL`;
+      return `${fmtNum(ngPerMl, 3)} ng/mL`;
+    }
+
+    // ==================== TAB 1: 種盤計算 ====================
+    function calcSeeding() {
+      const cellCount = parseFloat(document.getElementById('cellCount').value) || 0;
+      const cellsPerWell = parseFloat(document.getElementById('cellsPerWell').value) || 0;
+      const volPerWell = parseFloat(document.getElementById('volPerWell').value) || 0;
+      const plateCount = parseFloat(document.getElementById('plateCount').value) || 0;
+      const deadVal = parseFloat(document.getElementById('seedDeadVal').value) || 0;
+      const deadMode = document.getElementById('seedDeadMode').value;
+
+      const alertEl = document.getElementById('seedAlert');
+      alertEl.classList.add('hidden');
+
+      const baseWells = plateCount * 96;
+      const totalWells = deadMode === 'wells'
+        ? baseWells + deadVal
+        : baseWells * (1 + deadVal / 100);
+
+      // 4大格平均 × 2 (Trypan blue 1:1) × 10^4
+      const stockConc = (cellCount / 4) * 2 * 10000;
+      const totalVolUl = totalWells * volPerWell;
+      const totalVolMl = totalVolUl / 1000;
+      const totalCellsNeeded = totalWells * cellsPerWell;
+
+      document.getElementById('resStockConc').textContent =
+        stockConc > 0 ? `${fmtSci(stockConc)} cells/mL` : '0 cells/mL';
+      document.getElementById('resTotalWells').textContent = `${fmtNum(totalWells, 1)} 孔`;
+      document.getElementById('resTotalVol').textContent =
+        `${fmtNum(totalVolMl, 2)} mL（${fmtNum(totalVolUl, 0)} μL）`;
+      document.getElementById('resTotalCells').textContent =
+        totalCellsNeeded > 0 ? `${fmtSci(totalCellsNeeded)} 顆` : '0 顆';
+
+      if (stockConc <= 0 || totalVolMl <= 0) {
+        document.getElementById('resCellMl').textContent = '-';
+        document.getElementById('resCellUl').textContent = '-';
+        document.getElementById('resMedMl').textContent = '-';
+        document.getElementById('resMedUl').textContent = '-';
+        return;
+      }
+
+      const cellVolMl = totalCellsNeeded / stockConc;
+      const cellVolUl = cellVolMl * 1000;
+      const medVolMl = totalVolMl - cellVolMl;
+      const medVolUl = medVolMl * 1000;
+
+      if (cellVolMl > totalVolMl) {
+        alertEl.innerHTML =
+          `<strong>⚠️ 細胞濃度不足，無法直接稀釋！</strong>` +
+          `依目前濃度需要取 ${fmtNum(cellVolMl, 2)} mL（${fmtNum(cellVolUl, 0)} μL）細胞液，已超過目標總體積 ${fmtNum(totalVolMl, 2)} mL。建議先將細胞液離心濃縮，去除部分上清液後重新回溶再計數。`;
+        alertEl.classList.remove('hidden');
+
+        document.getElementById('resCellMl').textContent = `${fmtNum(cellVolMl, 2)} mL`;
+        document.getElementById('resCellUl').textContent = `${fmtNum(cellVolUl, 0)} μL（超出總體積）`;
+        document.getElementById('resMedMl').textContent = '0 mL';
+        document.getElementById('resMedUl').textContent = '需先離心濃縮';
+      } else {
+        document.getElementById('resCellMl').textContent = `${fmtNum(cellVolMl, 2)} mL`;
+        document.getElementById('resCellUl').textContent = `${fmtNum(cellVolUl, 1)} μL`;
+        document.getElementById('resMedMl').textContent = `${fmtNum(medVolMl, 2)} mL`;
+        document.getElementById('resMedUl').textContent = `${fmtNum(medVolUl, 1)} μL`;
+      }
+    }
+
+    // ==================== TAB 2: 序列稀釋配藥 ====================
+    function calcDosing() {
+      const stockVal = parseFloat(document.getElementById('stockConc').value) || 0;
+      const stockUnit = parseFloat(document.getElementById('stockUnit').value);
+      const highFinalVal = parseFloat(document.getElementById('highFinalConc').value) || 0;
+      const highFinalUnit = parseFloat(document.getElementById('highFinalUnit').value);
+      const factor = parseFloat(document.getElementById('dilutionFactor').value) || 2;
+      const steps = Math.max(1, Math.min(12, parseInt(document.getElementById('numSteps').value, 10) || 1));
+      const deadUl = parseFloat(document.getElementById('doseDeadUl').value) || 0;
+
+      const errEl = document.getElementById('doseErrorAlert');
+      const dmsoEl = document.getElementById('dmsoAlert');
+      const tipEl = document.getElementById('pipetteTip');
+      const tbody = document.getElementById('dilutionTableBody');
+
+      errEl.classList.add('hidden');
+      tipEl.classList.add('hidden');
+
+      // 統一換算成 ng/mL
+      const stockNg = stockVal * stockUnit;
+      const highFinalNg = highFinalVal * highFinalUnit;
+      const highWorkNg = highFinalNg * 3; // 固定 3 倍濃度
+
+      // 固定 3 重複 × 50 μL = 150 μL + 預留損耗
+      const keepUl = 150 + deadUl;
+
+      if (stockNg <= 0 || highFinalNg <= 0 || (steps > 1 && factor <= 1)) {
+        errEl.innerHTML = '<strong>請確認輸入數值</strong>濃度必須大於 0，且多組序列稀釋時倍率必須大於 1。';
+        errEl.classList.remove('hidden');
+        tbody.innerHTML = '';
+        return;
+      }
+
+      if (highWorkNg > stockNg) {
+        errEl.innerHTML =
+          `<strong>⚠️ 母液濃度不足！</strong>` +
+          `最高組需要配成 3× 濃度（${fmtConcFromNg(highWorkNg)}），已高於目前母液濃度（${fmtConcFromNg(stockNg)}）。請提高母液濃度或降低最高目標濃度。`;
+        errEl.classList.remove('hidden');
+        dmsoEl.classList.add('hidden');
+        tbody.innerHTML = '';
+        return;
+      }
+
+      dmsoEl.classList.remove('hidden');
+
+      // 序列稀釋體積計算：
+      // 每管稀釋後保留 keepUl；若有多組，每管（第2管起）預先加 keepUl medium，並從前管移入 transferUl
+      const transferUl = steps > 1 ? keepUl / (factor - 1) : 0;
+      const tube1TotalUl = keepUl + transferUl;
+
+      const tube1StockUl = (highWorkNg * tube1TotalUl) / stockNg;
+      const tube1MedUl = tube1TotalUl - tube1StockUl;
+      const totalMedAllUl = tube1MedUl + (steps - 1) * keepUl;
+
+      // DMSO 濃度計算
+      const workDmsoPct = (tube1StockUl / tube1TotalUl) * 100;
+      const finalDmsoPct = workDmsoPct / 3; // 孔內稀釋 3 倍
+
+      // DMSO 防呆提醒
+      dmsoEl.className = 'alert';
+      if (finalDmsoPct <= 0.10001) {
+        dmsoEl.classList.add('safe');
+        dmsoEl.innerHTML =
+          `<strong>✅ 溶劑濃度安全：最高組孔內最終 DMSO 約 ${fmtNum(finalDmsoPct, 3)}%</strong>` +
+          `符合一般細胞實驗安全上限（≤ 0.1%）。`;
+      } else if (finalDmsoPct <= 0.50001) {
+        dmsoEl.classList.add('warn');
+        dmsoEl.innerHTML =
+          `<strong>⚠️ 溶劑濃度提醒：最高組孔內最終 DMSO 約 ${fmtNum(finalDmsoPct, 3)}%</strong>` +
+          `介於 0.1%–0.5%，部分敏感細胞可能受溶劑影響，建議務必設置同等 DMSO 濃度的溶劑對照組。`;
+      } else {
+        dmsoEl.classList.add('danger');
+        dmsoEl.innerHTML =
+          `<strong>🚨 溶劑濃度偏高：最高組孔內最終 DMSO 約 ${fmtNum(finalDmsoPct, 2)}%</strong>` +
+          `已超過 0.5%，可能直接造成細胞毒性並干擾 MTT 結果！建議提高母液濃度或調降最高測試濃度。`;
+      }
+
+      // 微量移液精準度提醒
+      const tips = [];
+      if (tube1StockUl < 1) {
+        tips.push(`第 1 管所需母液僅 ${fmtNum(tube1StockUl, 2)} μL（小於 1 μL），移液誤差較大，建議先將母液用溶劑或 Medium 做 10 倍中間稀釋後再取用。`);
+      }
+      if (steps > 1 && transferUl < 5) {
+        tips.push(`序列移液體積僅 ${fmtNum(transferUl, 2)} μL，建議增加「每管額外預留損耗體積」讓吸取量更好操作。`);
+      }
+      if (tips.length > 0) {
+        tipEl.innerHTML = `<strong>💡 移液精準度提示</strong>${tips.join('<br>')}`;
+        tipEl.classList.remove('hidden');
+      }
+
+      // 顯示第 1 管卡片
+      document.getElementById('resTube1StockUl').textContent = `${fmtNum(tube1StockUl, 2)} μL`;
+      document.getElementById('resTube1StockMl').textContent = `${fmtNum(tube1StockUl / 1000, 4)} mL`;
+      document.getElementById('resTube1MedUl').textContent = `${fmtNum(tube1MedUl, 1)} μL`;
+      document.getElementById('resTube1MedMl').textContent = `${fmtNum(tube1MedUl / 1000, 3)} mL`;
+
+      // 顯示摘要
+      document.getElementById('resPreMed').textContent =
+        steps > 1 ? `${fmtNum(keepUl, 1)} μL（${fmtNum(keepUl / 1000, 3)} mL）` : '僅 1 組，無需預加';
+      document.getElementById('resTransferVol').textContent =
+        steps > 1 ? `${fmtNum(transferUl, 1)} μL（${fmtNum(transferUl / 1000, 3)} mL）` : '-';
+      document.getElementById('resTotalDoseMed').textContent =
+        `${fmtNum(totalMedAllUl / 1000, 2)} mL（${fmtNum(totalMedAllUl, 0)} μL）`;
+
+      // Vehicle Control（與最高組同 DMSO 濃度，配 keepUl 體積）
+      const vehDmsoUl = (keepUl * workDmsoPct) / 100;
+      const vehMedUl = keepUl - vehDmsoUl;
+      document.getElementById('resVehicleCtrl').textContent =
+        `取 ${fmtNum(vehDmsoUl, 2)} μL 溶劑 + ${fmtNum(vehMedUl, 1)} μL Medium`;
+
+      // 產生序列稀釋步驟表
+      let rowsHtml = '';
+      for (let i = 0; i < steps; i++) {
+        const div = Math.pow(factor, i);
+        const curFinalNg = highFinalNg / div;
+        const curWorkNg = highWorkNg / div;
+        const curFinalDmso = finalDmsoPct / div;
+
+        let actionText = '';
+        if (i === 0) {
+          actionText = `<span class="step-highlight">取 ${fmtNum(tube1StockUl, 2)} μL 母液 + ${fmtNum(tube1MedUl, 1)} μL Medium</span>`;
+          if (steps > 1) {
+            actionText += `<br>混勻後吸 ${fmtNum(transferUl, 1)} μL 至第 2 管（本管餘 ${fmtNum(keepUl, 0)} μL）`;
+          }
+        } else if (i < steps - 1) {
+          actionText = `預先加 ${fmtNum(keepUl, 0)} μL Medium，接第 ${i} 管移入的 <span class="step-highlight">${fmtNum(transferUl, 1)} μL</span><br>混勻後吸 ${fmtNum(transferUl, 1)} μL 至第 ${i + 2} 管（本管餘 ${fmtNum(keepUl, 0)} μL）`;
+        } else {
+          actionText = `預先加 ${fmtNum(keepUl, 0)} μL Medium，接第 ${i} 管移入的 <span class="step-highlight">${fmtNum(transferUl, 1)} μL</span><br>混勻完成（終點管，總量 ${fmtNum(keepUl + transferUl, 0)} μL）`;
+        }
+
+        rowsHtml += `
+          <tr>
+            <td><span class="tube-tag">第 ${i + 1} 管</span></td>
+            <td><strong>${fmtConcFromNg(curFinalNg)}</strong></td>
+            <td>${fmtConcFromNg(curWorkNg)}</td>
+            <td>${actionText}</td>
+            <td>${fmtNum(curFinalDmso, 4)}%</td>
+          </tr>
+        `;
+      }
+      tbody.innerHTML = rowsHtml;
+    }
+
+    // Bind events
+    ['cellCount', 'cellsPerWell', 'volPerWell', 'plateCount', 'seedDeadVal', 'seedDeadMode']
+      .forEach((id) => document.getElementById(id).addEventListener('input', calcSeeding));
+
+    ['stockConc', 'stockUnit', 'highFinalConc', 'highFinalUnit', 'dilutionFactor', 'numSteps', 'doseDeadUl']
+      .forEach((id) => document.getElementById(id).addEventListener('input', calcDosing));
+
+    // Initial render
+    calcSeeding();
+    calcDosing();
+  </script>
+</body>
+</html>
